@@ -1,12 +1,7 @@
 name: 408 Daily Email Reminder
 
 on:
-  schedule:
-    # UTC 21:50/22:00/22:10 = Beijing next day 05:50/06:00/06:10
-    # Multiple triggers improve resilience; duplicate sends are guarded below.
-    - cron: '50 21 * * *'
-    - cron: '0 22 * * *'
-    - cron: '10 22 * * *'
+  # Scheduled sending disabled. Manual dispatch remains available if needed.
   workflow_dispatch:
 
 permissions:
@@ -60,17 +55,14 @@ jobs:
               sleep 300
               continue
             fi
-            # SMTP submission happens only after today's lesson exists.
-            # If SMTP fails, retry in 5 minutes; never mark the day as sent.
             if ! python3 408-algorithm/send_daily_email.py /tmp/daily408-lessons.json; then
               echo "邮件发送失败，5分钟后重试 (${attempt}/13)"
               sleep 300
               continue
             fi
-            # Persist the sent marker on master. Concurrency serializes workflow runs.
             git reset --hard origin/master
             mkdir -p 408-algorithm/.email-sent
-            printf 'Sent on %s (Asia/Shanghai)\n' "$(TZ=Asia/Shanghai date '+%F %T')" > "$marker"
+            printf 'Sent on %s (Asia/Shanghai)\\n' "$(TZ=Asia/Shanghai date '+%F %T')" > "$marker"
             git add "$marker"
             git commit -m "Record 408 reminder sent for ${today}"
             if ! git push origin HEAD:master; then
