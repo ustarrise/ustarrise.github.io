@@ -1,11 +1,7 @@
 name: 408 Daily Publish and Validate
 
 on:
-  schedule:
-    # UTC 19:41/20:37/21:21 -> Beijing next day 03:41/04:37/05:21
-    - cron: '41 19 * * *'
-    - cron: '37 20 * * *'
-    - cron: '21 21 * * *'
+  # Scheduled daily publishing disabled.
   workflow_dispatch:
   pull_request:
     branches: [master]
@@ -50,8 +46,8 @@ jobs:
       - name: Compile and test all queued C solutions
         run: python3 408-algorithm/validate_lessons.py
 
-      - name: Publish reviewed lesson with retries
-        if: github.event_name != 'pull_request'
+      - name: Publish reviewed lesson (manual dispatch only)
+        if: github.event_name == 'workflow_dispatch'
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         shell: bash
@@ -84,6 +80,4 @@ jobs:
             exit 1
           fi
 
-      # GitHub Pages is deployed by the repository's existing branch-based
-      # Pages workflow after this job pushes to master. Do not deploy a second
-      # artifact here: parallel deployments race and GitHub rejects one.
+      # GitHub Pages deployment remains handled by the repository's existing branch-based Pages workflow.
